@@ -55,3 +55,9 @@ config.local.*
 # Delete this block if the project has none. If you keep it, say here what generates them.
 # Committed code that loads an asset BY NAME means that asset is not an input — it is part of
 # the program, and ignoring it makes a fresh clone broken. Track those.
+
+# --- icon-pop specifics ---
+# web/vendor/ holds gifenc (MIT), vendored on purpose: the browser maker imports it by path.
+!web/vendor/
+# GIFs that pop.py writes next to an icon in the repo root (regenerate: python pop.py <icon>)
+/*.gif

@@ -6,7 +6,7 @@
 
 ## What this is
 
-TBD — one paragraph. What it does, who it is for, and what "done" looks like.
+Turns a still icon into a looping animated GIF, mainly for Discord server icons (they animate on hover or when the server is open, at Boost Level 1). Three ways in: `pop.py` (Pillow CLI), `web/index.html` (in-browser maker, nothing uploaded, served on GitHub Pages) and `AGENT.md` (what an AI follows when someone pastes the copy-paste prompt). Public repo: TerraByte-Dev/icon-pop. Done = repo public, Pages live, t8.dev resource handed to the site owner, posts approved by Tate.
 
 ## Where it sits
 
@@ -20,14 +20,21 @@ TBD — one paragraph. What it does, who it is for, and what "done" looks like.
 ## How to run it
 
 ```
-TBD — the exact commands, from a fresh clone.
+pip install pillow
+python pop.py icon.png --effect all     # one GIF per effect
+python tests/test_pop.py                # checks frame 0 == clean icon, GIFs loop
+python -m http.server 8931               # then open http://127.0.0.1:8931/web/
 ```
 
 ## Layout
 
 | Path | Holds |
 |------|-------|
-| `docs/` | design notes and decisions; `origin.md` if this came from a brainstorm note |
+| `docs/` | design notes and decisions; `docs/assets/` holds README art and its manifest |
+| `pop.py` | the engine: six effects, frame 0 always the untouched icon, shared palette per GIF |
+| `web/` | browser maker; `web/vendor/gifenc.esm.js` is gifenc 1.0.3 (MIT), vendored |
+| `AGENT.md` | instructions the copy-paste prompt points an AI at; keep the raw URL stable |
+| `tests/` | `test_pop.py` |
 | `BLIP.md` | *(optional)* per-project state — status, horizon, task queue, session log. Written by the RADAR tool if you use it; delete this row if you don't. |
 
 Add a row per top-level folder as they appear. A layout table nobody can trust is worse than none.
@@ -37,6 +44,9 @@ Add a row per top-level folder as they appear. A layout table nobody can trust i
 Append-only. One line each: what was decided, and the fact that would have to change to undo it.
 
 - 2026-12-18 — born via `New-Project.ps1`. Git repo and first commit exist before any code does.
+- 2026-12-18 — GIF only, no animated WebP: Discord server icons animate from GIF. Undo if Discord accepts animated WebP there.
+- 2026-12-18 — Frame 0 of every effect equals the clean icon (tested): Discord shows frame 1 when the icon is idle.
+- 2026-12-18 — Accent amber `#FFB020` (bright `#FFE3A0`, ink `#7A5300`): new hue, unused by other house READMEs.
 
 ## Conventions
 
