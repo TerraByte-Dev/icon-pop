@@ -40,7 +40,7 @@ And **Colors** for `terrabyte`, `sunset`, `ocean`, `candy`, `toxic`, `ember`, `r
 
 ## Or make it in your browser
 
-**[Open the maker](https://terrabyte-dev.github.io/icon-pop/web/)**, drop your logo in, pick a look, press Save GIF.
+**[Open the maker](https://terrabyte-dev.github.io/icon-pop/web/)**, drop your logo in, pick a preset, press Make the GIF.
 Nothing is uploaded. Your own graphics card draws it.
 
 ## Or run it yourself
