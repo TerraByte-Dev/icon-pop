@@ -18,7 +18,7 @@ It needs Node 18 or newer and any Chrome, Edge or Chromium. There are no package
 no browser, run `npx -y playwright install --with-deps chromium` first; the maker finds that one too.
 
 **You can't run code or reach GitHub?** Say so in one line and send the person to the maker with their choices filled
-in, where they drop the logo in and press Save GIF:
+in, where they drop the logo in and press Make the GIF:
 `https://terrabyte-dev.github.io/icon-pop/web/#look=globe&palette=terrabyte`
 
 ## 3. Pick the look and colours
