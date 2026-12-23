@@ -3,338 +3,221 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>icon-pop · make your server icon move</title>
-<meta name="description" content="Turn a still icon into a looping animated GIF for your Discord server, right in the browser. Nothing is uploaded.">
+<title>Icon pop maker</title>
+<meta name="claude:search" content="A maker that turns a flat logo into an animated 3D Discord server icon. The page looks like the Discord sidebar: each icon in the rail is one look (globe, chrome, puff, neon, depth, foil), a live 3D render fills the stage, and a person drops in a logo, picks a colour preset, then saves a looping GIF or copies a ready prompt for an AI to make it. Shows the TerraByte logo in all six looks, then other examples.">
 <style>
-  :root {
-    --bg: #000; --panel: #0c0c0d; --line: #232326; --ink: #ecebe6; --dim: #8d8b84;
-    --acc: #ffb020; --acc-hi: #ffe3a0; --acc-lo: #7a5300;
-    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
-    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--sans); }
-  a { color: var(--acc); }
-  main { max-width: 1080px; margin: 0 auto; padding: 48px 20px 80px; }
-  .kicker { font: 600 12px/1 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--acc); }
-  h1 { font: 700 clamp(34px, 6vw, 60px)/1.02 var(--sans); letter-spacing: -.02em; margin: 14px 0 16px; max-width: 15ch; }
-  h1 em { font-style: normal; color: var(--acc); text-shadow: 0 0 24px rgba(255,176,32,.45); }
-  .lede { color: var(--dim); max-width: 56ch; font-size: 18px; margin: 0; }
-  h2 { font: 700 13px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); margin: 0 0 14px; }
-
-  .hero { display: grid; grid-template-columns: 1.15fr 1fr; gap: 40px; align-items: center; }
-  @media (max-width: 820px) { .hero { grid-template-columns: 1fr; } }
-
-  /* The 3D server rail: the thing this page is about, tilted so you can see it */
-  .stage { perspective: 1100px; display: flex; justify-content: center; padding: 10px 0; }
-  .rail {
-    width: 112px; padding: 16px 0 20px; border-radius: 22px; background: linear-gradient(#141416, #0b0b0c);
-    border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: 12px;
-    transform: rotateY(-24deg) rotateX(8deg); transform-style: preserve-3d;
-    box-shadow: -30px 40px 80px rgba(0,0,0,.8), 0 0 0 1px rgba(255,176,32,.05);
-    animation: drift 9s ease-in-out infinite;
-  }
-  @keyframes drift { 50% { transform: rotateY(-14deg) rotateX(4deg); } }
-  .slot { position: relative; width: 64px; height: 64px; transform: translateZ(18px); }
-  .slot canvas, .slot .ghost { width: 64px; height: 64px; border-radius: 50%; display: block; transition: border-radius .18s; }
-  .slot:hover canvas, .slot.on canvas, .slot:hover .ghost { border-radius: 18px; }
-  .slot .ghost { background: #1b1b1e; }
-  .slot.on::before { content: ""; position: absolute; left: -22px; top: 12px; width: 6px; height: 40px; border-radius: 0 4px 4px 0; background: var(--ink); }
-  .sep { width: 34px; height: 2px; background: var(--line); transform: translateZ(10px); }
-  .tag { position: absolute; left: 80px; top: 18px; white-space: nowrap; font: 12px var(--mono); color: var(--acc-hi);
-         background: #1a1306; border: 1px solid var(--acc-lo); padding: 4px 8px; border-radius: 6px; transform: translateZ(30px); }
-  @media (prefers-reduced-motion: reduce) { .rail { animation: none; } }
-
-  section { margin-top: 64px; }
-  .tool { display: grid; grid-template-columns: 300px 1fr; gap: 28px; }
-  @media (max-width: 820px) { .tool { grid-template-columns: 1fr; } }
-  .drop {
-    border: 1.5px dashed #3a3a3f; border-radius: 16px; aspect-ratio: 1; display: grid; place-items: center; text-align: center;
-    color: var(--dim); cursor: pointer; background: var(--panel); position: relative; overflow: hidden;
-  }
-  .drop.over { border-color: var(--acc); color: var(--acc-hi); }
-  .drop canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .drop .hint { padding: 20px; font-size: 14px; }
-  .effects { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-  .fx { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; cursor: pointer;
-        display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--ink); font: 13px var(--mono); }
-  .fx canvas { width: 84px; height: 84px; border-radius: 50%; }
-  .fx[aria-pressed="true"] { border-color: var(--acc); box-shadow: 0 0 0 1px var(--acc) inset; }
-  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 18px; }
-  label { font: 13px var(--mono); color: var(--dim); display: flex; gap: 8px; align-items: center; }
-  input[type=color] { width: 36px; height: 28px; border: 1px solid var(--line); background: none; padding: 0; }
-  select { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: 13px var(--mono); }
-  button.go { background: var(--acc); color: #120c00; border: 0; border-radius: 10px; padding: 12px 18px; font: 700 15px var(--sans); cursor: pointer; }
-  button.go:disabled { opacity: .4; cursor: default; }
-  button.ghostbtn { background: none; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font: 600 14px var(--sans); cursor: pointer; }
-  .status { font: 13px var(--mono); color: var(--dim); }
-
-  .prompt { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
-  .prompt pre { white-space: pre-wrap; margin: 0 0 14px; font: 14px/1.6 var(--mono); color: var(--acc-hi); }
-  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: s; }
-  @media (max-width: 820px) { .steps { grid-template-columns: 1fr; } }
-  .steps div { border-top: 1px solid var(--line); padding-top: 14px; color: var(--dim); font-size: 15px; }
-  .steps b { display: block; color: var(--ink); margin-bottom: 4px; }
-  .steps div::before { counter-increment: s; content: "0" counter(s); font: 12px var(--mono); color: var(--acc); display: block; margin-bottom: 6px; }
-  .note { color: var(--dim); font-size: 14px; max-width: 70ch; }
-  footer { margin-top: 72px; color: var(--dim); font-size: 13px; }
+@font-face{font-family:Rubik;src:url(vendor/rubik.woff2) format('woff2');font-weight:300 900;font-display:swap}
+:root{color-scheme:dark;--bg:#2a0f6b;--deep:#0d0524;--hot:#ffd60a;--rail:#121214}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--deep);color:#fff;font:400 17px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+button,label.b{font:500 16px/1 Rubik,system-ui,sans-serif;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#app{display:grid;grid-template-columns:72px minmax(0,1fr);min-height:min(100vh,860px);background:var(--bg);transition:background .35s}
+/* the rail, at Discord's real sizes */
+#rail{background:var(--rail);display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 0;position:relative;z-index:2}
+#rail hr{width:32px;height:1px;border:0;background:#33333a;margin:2px 0}
+.srv{position:relative;width:72px;height:44px;display:grid;place-items:center;border:0;background:none;padding:0}
+.srv canvas,.srv span.add{width:40px;height:40px;border-radius:12px;display:block}
+.srv::before{content:"";position:absolute;left:0;width:4px;height:0;border-radius:0 4px 4px 0;background:#fff;transition:height .15s}
+.srv:hover::before{height:18px}.srv[aria-pressed=true]::before{height:38px}
+.srv b{position:absolute;left:70px;top:50%;translate:0 -50%;background:#232329;border-radius:8px;padding:9px 12px;font-weight:500;font-size:15px;white-space:nowrap;opacity:0;pointer-events:none;box-shadow:0 6px 20px #0007}
+.srv:hover b,.srv:focus-visible b{opacity:1}
+.srv span.add{background:#232329;color:#3ddc84;display:grid;place-items:center;font-size:26px;line-height:1}
+.srv:hover span.add{background:#3ddc84;color:#07240f}
+/* the stage */
+#stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,430px);gap:clamp(24px,4vw,64px);align-items:center;padding:clamp(24px,4vw,56px) clamp(18px,4vw,64px);max-width:1240px;width:100%;margin:0 auto}
+#big{width:100%;max-width:520px;aspect-ratio:1;border-radius:30%;display:block;margin:auto;box-shadow:0 30px 90px #0008;background:#0003}
+#stage.over #big{outline:6px dashed #fff;outline-offset:10px}
+h1{font:800 clamp(34px,3.7vw,46px)/1.03 Rubik,system-ui,sans-serif;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
+#lookline{margin:0 0 20px;min-height:3em;max-width:36ch;font-size:18px}
+#lookline strong{font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+.pick{width:52px;height:52px;border-radius:14px;border:0;background:#0004;padding:7px}
+.pick img{width:100%;height:100%;object-fit:contain;display:block}
+.pick[aria-pressed=true]{background:#fff3;box-shadow:inset 0 0 0 2.5px #fff}
+.sw{width:33px;height:33px;background-origin:border-box!important;flex:none;position:relative;overflow:hidden;border-radius:50%;border:3px solid #fff0;padding:0;box-shadow:inset 0 0 0 1px #fff4}
+.sw[aria-pressed=true]{border-color:#fff}
+.sw input{position:absolute;inset:-8px;width:60px;height:60px;opacity:0;cursor:pointer}.sw:has(input:focus-visible){outline:3px solid #fff}
+#stage .b.alt{background:#0005}
+.b{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 22px;border-radius:16px;border:0;background:#0005}
+.b:hover{background:#0007}
+.b.go{background:#fff;color:#111;font-weight:700}
+.b.go:hover{background:#f1f1f1}.b[disabled]{opacity:.7;cursor:progress}
+#note{margin:0;min-height:3em;font-size:15px;max-width:44ch}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+input[type=file]:focus-visible+*{outline:3px solid #fff}
+/* finished files */
+.band{padding:clamp(36px,5vw,72px) clamp(18px,5vw,64px)}
+.band>div{max-width:1240px;margin:0 auto}
+h2{font:800 clamp(26px,3vw,36px)/1.1 Rubik,system-ui,sans-serif;letter-spacing:-.015em;margin:0 0 10px}
+.band p{max-width:62ch;margin:0 0 26px}
+.files{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px 24px}
+.band+.band:not(.how){padding-top:0}
+figure{margin:0}
+.shot{display:block;width:100%;padding:0;border:0;background:none;border-radius:30%}
+.shot img{width:100%;height:auto;aspect-ratio:1;border-radius:30%;display:block;transition:scale .2s}
+.shot:hover img{scale:1.02}
+figcaption{display:flex;align-items:center;gap:12px;margin-top:14px;font-weight:500}
+figcaption img{width:40px;height:40px;border-radius:12px;flex:none}
+figcaption .b{margin-left:auto;min-height:40px;padding:0 14px;font-size:15px;border-radius:12px;background:#ffffff1f}
+figcaption .b:hover{background:#ffffff38}
+#prompt{position:relative;background:#0006;border-radius:16px;padding:16px 18px;margin:0 0 12px;font:400 15px/1.55 Rubik,system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}
+.lab{font-weight:500;font-size:15px;margin:0 0 8px}
+.how{background:#fff;color:#141118}
+.how ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:22px 40px}
+.how li strong{display:block;font-size:19px;margin-bottom:4px}
+a{color:inherit}
+@media(max-width:820px){#stage{grid-template-columns:minmax(0,1fr);padding-top:22px;gap:22px}#big{max-width:min(100%,360px)}#lookline{min-height:0}}
+@media(max-width:700px){.files{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 16px}figcaption{flex-wrap:wrap;gap:8px 10px}figcaption .b{margin-left:0;width:100%}}
+@media(max-width:480px){#app{grid-template-columns:60px minmax(0,1fr)}.srv{width:60px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<main>
-  <div class="hero">
+<div id="app">
+  <nav id="rail" aria-label="Looks"></nav>
+  <main id="stage">
+    <canvas id="big" width="640" height="640" role="img" aria-label="Live preview of the animated icon"></canvas>
     <div>
-      <div class="kicker">icon-pop</div>
-      <h1>Make your server icon <em>move.</em></h1>
-      <p class="lede">An animated server icon plays when someone hovers it or has your server open, and rests on a still frame the rest of the time. Drop your icon below, pick a motion, download the GIF.</p>
-    </div>
-    <div class="stage" aria-hidden="true">
-      <div class="rail" id="rail">
-        <div class="slot"><div class="ghost"></div></div>
-        <div class="sep"></div>
-        <div class="slot"><div class="ghost"></div></div>
-        <div class="slot on"><canvas id="railIcon" width="128" height="128"></canvas><span class="tag">your server</span></div>
-        <div class="slot"><div class="ghost"></div></div>
-        <div class="slot"><div class="ghost"></div></div>
+      <h1>Make your server the one that moves</h1>
+      <p id="lookline">Drop in a logo. It comes out as a real 3D object, lit and animated.</p>
+      <div class="row" id="marks"></div>
+      <p class="lab" id="pname">Colors</p>
+      <div class="row" id="swatches" style="gap:5px 4px" role="group" aria-labelledby="pname"></div>
+      <p class="lab">Paste this into Claude Code, Codex or any AI that can run code, with your logo attached</p>
+      <div id="prompt"></div>
+      <div class="row">
+        <button class="b go" id="copy">Copy prompt</button>
+        <button class="b" id="save">Save GIF</button>
+        <span style="position:relative;display:inline-flex"><input type="file" id="file" accept="image/*"><label class="b" for="file">Use my logo</label></span>
       </div>
+      <p id="note" role="status">Saving here needs no AI. Nothing is uploaded; your graphics card does the work.</p>
     </div>
-  </div>
-
-  <section>
-    <h2>Make it</h2>
-    <div class="tool">
-      <div>
-        <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose an icon image">
-          <canvas id="big" width="512" height="512"></canvas>
-          <div class="hint" id="hint">Drop a square PNG or JPG here<br>or click to choose one.<br><br>It never leaves your browser.</div>
-        </div>
-        <input type="file" id="file" accept="image/*" hidden>
-      </div>
-      <div>
-        <div class="effects" id="effects"></div>
-        <div class="row">
-          <label>Background <select id="bgMode"><option value="auto">auto</option><option value="pick">pick</option></select></label>
-          <input type="color" id="bg" value="#111214" aria-label="Background colour">
-          <label>Speed <select id="speed"><option value="0.75">slow</option><option value="1" selected>normal</option><option value="1.35">fast</option></select></label>
-        </div>
-        <div class="row">
-          <button class="go" id="export" disabled>Download GIF</button>
-          <span class="status" id="status">512 × 512, loops forever, frame 1 is your untouched icon.</span>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section>
-    <h2>Or have your AI do it</h2>
-    <div class="prompt">
-      <pre id="promptText">Turn my icon into an animated GIF for my Discord server.
-
-Read https://raw.githubusercontent.com/TerraByte-Dev/icon-pop/main/AGENT.md and follow it exactly. Use the image I attached. Effect: shine (or pick the one that suits my icon best and tell me why).
-
-Give me the GIF to download.</pre>
-      <button class="ghostbtn" id="copy">Copy prompt</button>
-      <span class="status" id="copied"></span>
-    </div>
-    <p class="note">Paste it into Claude or ChatGPT with your icon attached. Both need their code tool switched on (Claude: code execution, ChatGPT: the default Python tool). In Claude Code or Codex, the same prompt works without an attachment: point it at the file.</p>
-  </section>
-
-  <section>
-    <h2>Put it on your server</h2>
-    <div class="steps">
-      <div><b>Reach Boost Level 1</b>Animated server icons are a Level 1 perk, which takes 2 Server Boosts. Below Level 1 the icon stays still.</div>
-      <div><b>Upload it in Server Settings</b>Open Server Settings, click the server icon, choose the GIF, save. On desktop, hover your server in the list to see it play.</div>
-      <div><b>Keep frame 1 clean</b>The rest of the time Discord shows the first frame. Every effect here starts and ends on your untouched icon.</div>
-    </div>
-  </section>
-
-  <footer>
-    Open source on <a href="https://github.com/TerraByte-Dev/icon-pop">GitHub · TerraByte-Dev/icon-pop</a>. GIF encoding by <a href="https://github.com/mattdesl/gifenc">gifenc</a> (MIT).
-  </footer>
-</main>
-
+  </main>
+</div>
+<section class="band"><div>
+  <h2>One logo, six looks</h2>
+  <p>Finished GIF files, straight out of the maker. The small one under each is the size people see in the Discord sidebar. Click one to load it up top.</p>
+  <div class="files" id="terra"></div>
+</div></section>
+<section class="band"><div>
+  <h2>Other logos</h2>
+  <p>Same looks, different logos and colors. Each prompt swaps in yours.</p>
+  <div class="files" id="misc"></div>
+</div></section>
+<section class="band how"><div>
+  <h2>Put it on your server</h2>
+  <ol>
+    <li><strong>Boost to Level 1</strong>Animated server icons need two boosts. Below that the icon stays still.</li>
+    <li><strong>Upload the GIF</strong>Server Settings, then the server icon. Leave it square; Discord rounds the corners.</li>
+    <li><strong>Hover it</strong>It plays on hover and while your server is open. The rest of the time it sits on frame one, which is always the finished picture.</li>
+  </ol>
+</div></section>
 <script type="module">
-import { GIFEncoder, quantize, applyPalette } from "./vendor/gifenc.esm.js";
+import { Renderer, analyse, packGif } from './engine.js';
+import { looks, common, palettes, paint, LOOP } from './looks.js';
+import * as gifenc from './vendor/gifenc.esm.js';
 
-const SIZE = 512, FRAMES = 36, MS = 40;
-const EFFECTS = ["shine", "pulse", "float", "flip", "glitch", "wiggle"];
-const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let icon = null, current = "shine", bgAuto = "#111214";
-
-// ---------- sample icon so the page is never empty
-function sampleIcon() {
-  const c = new OffscreenCanvas(SIZE, SIZE), g = c.getContext("2d");
-  const grd = g.createLinearGradient(0, 0, SIZE, SIZE);
-  grd.addColorStop(0, "#ffb020"); grd.addColorStop(1, "#ff5a36");
-  g.fillStyle = grd; g.beginPath(); g.arc(256, 256, 236, 0, Math.PI * 2); g.fill();
-  g.fillStyle = "#120c00"; g.font = "700 250px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-  g.fillText("T8", 256, 270);
-  return c;
+const $ = id => document.getElementById(id), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const MARKS = [['terra.png', 'TerraByte'], ['mushroom.svg', 'Mushroom'], ['bolt.svg', 'Bolt'], ['ghost.svg', 'Ghost'], ['skull.svg', 'Skull'], ['crown.svg', 'Crown']];
+const TERRA = ['globe', 'depth', 'neon', 'chrome', 'foil', 'puff'].map(l => [l, 'terra.png', 'terrabyte']);
+const MISC = [['puff', 'mushroom.svg'], ['chrome', 'crown.svg'], ['neon', 'ghost.svg'], ['globe', 'skull.svg', 'royal'], ['depth', 'bolt.svg'], ['foil', 'skull.svg']];
+const prompt = (l, p, note) => `Turn my logo into an animated Discord server icon with https://github.com/TerraByte-Dev/icon-pop\nRead AGENT.md in that repo and follow it.\nLook: ${l}\nColors: ${p || 'from my logo'}\nUse the logo I attached. If there isn't one, ask me for it.`;
+async function copy(text, btn) {
+  const was = btn.dataset.was ||= btn.textContent; let ok = true;
+  try { await navigator.clipboard.writeText(text); } catch { const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;opacity:0'; document.body.append(t); t.select(); ok = document.execCommand('copy'); t.remove(); }
+  btn.textContent = ok ? 'Copied' : 'Press Ctrl+C'; if (!ok && btn.id !== 'copy') $('note').textContent = text; setTimeout(() => btn.textContent = was, 1800);
+}
+for (const [box, set] of [['terra', TERRA], ['misc', MISC]]) for (const [l, m, p] of set) {
+  const src = `gifs/${l}-${m.split('.')[0]}.gif`, n = looks[l].name, f = document.createElement('figure');
+  f.innerHTML = `<button class="shot" aria-label="Load ${n} into the maker"><img src="${src}" alt="${n}, animated" loading="lazy" width="512" height="512"></button><figcaption><img src="${src}" alt="" loading="lazy">${n}<button class="b" aria-label="Copy the ${n} prompt">Copy prompt</button></figcaption>`;
+  f.querySelector('.shot').onclick = async () => { look = l; back = p || null; await load('logos/' + m, m); scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }); };
+  f.querySelector('.b').onclick = e => copy(prompt(l, p), e.currentTarget);
+  $(box).append(f);
 }
 
-function toSquare(img) {
-  const side = Math.max(img.width, img.height);
-  const c = new OffscreenCanvas(SIZE, SIZE), g = c.getContext("2d");
-  const k = SIZE / side;
-  g.imageSmoothingQuality = "high";
-  g.drawImage(img, (SIZE - img.width * k) / 2, (SIZE - img.height * k) / 2, img.width * k, img.height * k);
-  return c;
-}
+const store = self.claude?.use ? claude.use('downloads') : null;
+const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+const css = c => `rgb(${c.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255))})`;
+const want = new URLSearchParams(location.hash.slice(1));
+let big, small, info, mark = 'terra.png', look = looks[want.get('look')] ? want.get('look') : 'globe', back = palettes[want.get('palette')] || /^#[0-9a-f]{6}$/i.test(want.get('palette')) ? want.get('palette') : 'terrabyte', busy = false, dirty = true, start = performance.now(), hover = null, hoverAt = 0;
 
-function cornerBg(c) {
-  const d = c.getContext("2d").getImageData(0, 0, SIZE, SIZE).data;
-  const px = [[0, 0], [SIZE - 1, 0], [0, SIZE - 1], [SIZE - 1, SIZE - 1]].map(([x, y]) => (y * SIZE + x) * 4);
-  if (px.every(i => d[i + 3] > 250)) {
-    const avg = k => Math.round(px.reduce((s, i) => s + d[i + k], 0) / 4);
-    return "#" + [avg(0), avg(1), avg(2)].map(v => v.toString(16).padStart(2, "0")).join("");
+const list = () => Object.keys(looks);
+const colors = id => paint(id, back, info);
+
+function paintRail() {
+  const rail = $('rail'); rail.innerHTML = '';
+  for (const id of list()) {
+    const b = document.createElement('button'); b.className = 'srv'; b.dataset.look = id; b.setAttribute('aria-pressed', id === look); b.setAttribute('aria-label', looks[id].name);
+    const c = document.createElement('canvas'); c.width = c.height = 80; const t = document.createElement('b'); t.textContent = looks[id].name; b.append(c, t);
+    b.onclick = () => { look = id; start = performance.now(); sync(); };
+    b.onpointerenter = () => { hover = id; hoverAt = performance.now(); }; b.onpointerleave = () => { if (hover === id) { hover = null; thumb(id, 0); } };
+    rail.append(b);
   }
-  return "#111214";
+  rail.append(document.createElement('hr'));
+  const add = document.createElement('button'); add.className = 'srv'; add.setAttribute('aria-label', 'Use my logo'); add.innerHTML = '<span class="add" aria-hidden="true">+</span><b>Use my logo</b>'; add.onclick = () => $('file').click(); rail.append(add);
+  for (const id of list()) thumb(id, 0);
 }
-
-const ease = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
-const bgColor = () => document.getElementById("bgMode").value === "auto" ? bgAuto : document.getElementById("bg").value;
-
-function drawIcon(g, scale = 1, dx = 0, dy = 0, angle = 0, sx = 1) {
-  g.save();
-  g.translate(SIZE / 2 + dx * SIZE, SIZE / 2 + dy * SIZE);
-  g.rotate(angle * Math.PI / 180);
-  g.scale(scale * sx, scale);
-  g.drawImage(icon, -SIZE / 2, -SIZE / 2);
-  g.restore();
+function thumb(id, t) { const c = document.querySelector(`[data-look="${id}"] canvas`); if (!c || !small) return; small.draw(id, t, { samples: t ? 3 : 8, colors: colors(id) }); c.getContext('2d').drawImage(small.canvas, 0, 0, 80, 80); }
+function sync() {
+  dirty = true;
+  document.querySelectorAll('[data-look]').forEach(b => b.setAttribute('aria-pressed', b.dataset.look === look));
+  const L = looks[look]; $('lookline').innerHTML = ''; const s = document.createElement('strong'); s.textContent = L.name + '. '; $('lookline').append(s, L.line);
+  const p = { ...L.colors(info), ...colors(look) }, base = look === 'puff' || look === 'chrome' ? p.b : p.bg;
+  document.documentElement.style.setProperty('--bg', css(mix(base, [.04, .03, .08], .35)));
+  document.documentElement.style.setProperty('--deep', css(mix(base, [.03, .02, .06], .82)));
+  const own = back?.[0] === '#'; document.querySelectorAll('.sw').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === 'own' ? own : (b.dataset.c || null) === back));
+  $('pname').textContent = `Colors: ${own ? back : back ? palettes[back].name : 'from the logo'}`; $('prompt').textContent = prompt(look, back);
+  document.querySelectorAll('.pick').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mark));
 }
+$('swatches').innerHTML = `<button class="sw" data-c="" aria-label="From the logo" title="From the logo" style="background:#0006;width:48px;border-radius:17px;font-size:14px">Auto</button>` + Object.entries(palettes).map(([k, { name, c }]) => `<button class="sw" data-c="${k}" aria-label="${name}" title="${name}" style="background:linear-gradient(135deg,${c[2]} 22%,${c[1]} 52%,${c[0]} 82%)"></button>`).join('') + `<label class="sw" data-c="own" title="Any color" style="background:conic-gradient(#ff3fa0,#ffc917,#16c47f,#2f49ff,#ff3fa0);cursor:pointer"><input type="color" value="#7a2cf0" aria-label="Any color"></label>`;
+const setBack = c => { back = c; sync(); for (const id of list()) thumb(id, 0); };
+$('swatches').onclick = e => { const b = e.target.closest('button.sw'); if (b) setBack(b.dataset.c || null); };
+$('swatches').querySelector('input').oninput = e => setBack(e.target.value.toLowerCase());
+$('copy').onclick = e => copy($('prompt').textContent, e.currentTarget);
+$('marks').innerHTML = MARKS.map(([f, n]) => `<button class="pick" data-m="${f}" aria-label="${n}" title="${n}"><img src="logos/${f}" alt=""></button>`).join('');
+$('marks').onclick = e => { const b = e.target.closest('.pick'); if (b) load('logos/' + b.dataset.m, b.dataset.m); };
 
-// One frame of an effect at t in [0,1). t = 0 is always the clean icon.
-const FX = {
-  shine(g, t) {
-    drawIcon(g);
-    const p = ease((t - 0.12) / 0.55);
-    if (p <= 0 || p >= 1) return;
-    const l = new OffscreenCanvas(SIZE, SIZE), q = l.getContext("2d");
-    q.drawImage(icon, 0, 0);
-    q.globalCompositeOperation = "source-in";
-    q.translate(SIZE / 2, SIZE / 2); q.rotate(30 * Math.PI / 180);
-    const x = (p * 3 - 1.5) * SIZE;
-    const grd = q.createLinearGradient(x - SIZE * .16, 0, x + SIZE * .16, 0);
-    grd.addColorStop(0, "rgba(255,255,255,0)"); grd.addColorStop(.5, "rgba(255,255,255,.85)"); grd.addColorStop(1, "rgba(255,255,255,0)");
-    q.fillStyle = grd; q.fillRect(-SIZE * 2, -SIZE * 2, SIZE * 4, SIZE * 4);
-    g.globalAlpha = .6; g.drawImage(l, 0, 0); g.globalAlpha = 1;
-  },
-  pulse(g, t) {
-    const k = Math.sin(Math.PI * t) ** 2;
-    g.save(); g.shadowColor = `rgba(255,255,255,${.55 * k})`; g.shadowBlur = 30 * k;
-    drawIcon(g, 1 + .07 * k); g.restore();
-  },
-  float(g, t) {
-    const lift = Math.sin(Math.PI * t) ** 2;
-    g.save(); g.fillStyle = `rgba(0,0,0,${.43 * lift})`; g.filter = "blur(8px)";
-    g.beginPath(); g.ellipse(SIZE / 2, SIZE * .92, SIZE * (.34 - .06 * lift), SIZE * .055, 0, 0, Math.PI * 2); g.fill(); g.restore();
-    drawIcon(g, 1 - .12 * lift, 0, -.07 * lift);
-  },
-  flip(g, t) {
-    const c = Math.cos(2 * Math.PI * ease((t - .1) / .6));
-    drawIcon(g, 1, 0, 0, 0, Math.max(Math.abs(c), .02) * Math.sign(c || 1));
-    if (Math.abs(c) < 1) { g.fillStyle = `rgba(0,0,0,${.35 * (1 - Math.abs(c))})`; g.globalCompositeOperation = "source-atop"; g.fillRect(0, 0, SIZE, SIZE); g.globalCompositeOperation = "source-over"; }
-  },
-  glitch(g, t) {
-    const burst = (t > .30 && t < .42) || (t > .55 && t < .60);
-    if (!burst) return drawIcon(g);
-    let seed = Math.floor(t * 1000) + 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const off = SIZE / 40;
-    g.globalCompositeOperation = "lighter";
-    for (const [col, shift] of [["#f00", (rnd() - .5) * off * 4], ["#0f0", 0], ["#00f", (rnd() - .5) * off * 4]]) {
-      const l = new OffscreenCanvas(SIZE, SIZE), q = l.getContext("2d");
-      q.drawImage(icon, 0, 0); q.globalCompositeOperation = "multiply"; q.fillStyle = col; q.fillRect(0, 0, SIZE, SIZE);
-      q.globalCompositeOperation = "destination-in"; q.drawImage(icon, 0, 0);
-      g.drawImage(l, shift, 0);
-    }
-    g.globalCompositeOperation = "source-over";
-    const snap = g.getImageData(0, 0, SIZE, SIZE);
-    for (let n = 0; n < 3 + rnd() * 3; n++) {
-      const y = Math.floor(rnd() * (SIZE - SIZE / 12)), h = Math.floor(SIZE / 60 + rnd() * SIZE / 12);
-      const c = new OffscreenCanvas(SIZE, h); c.getContext("2d").putImageData(snap, 0, -y);
-      g.drawImage(c, (rnd() - .5) * SIZE / 5, y);
-    }
-  },
-  wiggle(g, t) {
-    drawIcon(g, 1 - .1 * Math.sin(Math.PI * t), 0, 0, 9 * Math.sin(4 * Math.PI * t) * Math.sin(Math.PI * t));
-  },
+async function load(src, id = 'mine') {
+  const im = new Image(); im.src = src;
+  try { await im.decode(); } catch { $('note').textContent = "That file didn't open as a picture. A PNG with a transparent background works best."; return; }
+  info = analyse(im); mark = id; big.setIcon(info); small.setIcon(info);
+  if (id === 'mine') back = null;
+  if (id === 'mine') $('note').textContent = info.kind === 'art' ? 'Full artwork, so it stays whole. Foil and Neon suit it best.' : info.kind === 'flat' ? 'Lifted your logo off its flat background.' : 'Got it. Pick a look in the sidebar.';
+  start = performance.now(); paintRail(); sync();
+}
+$('file').onchange = e => { const f = e.target.files[0]; if (f) load(URL.createObjectURL(f)); e.target.value = ''; };
+addEventListener('dragover', e => { e.preventDefault(); $('stage').classList.add('over'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) $('stage').classList.remove('over'); });
+addEventListener('drop', e => { e.preventDefault(); $('stage').classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) load(URL.createObjectURL(f)); });
+addEventListener('paste', e => { const f = [...e.clipboardData.files][0]; if (f) load(URL.createObjectURL(f)); });
+
+$('save').onclick = async () => {
+  if (busy || !info) return; busy = true; $('save').disabled = true; const say = t => $('note').textContent = t;
+  try {
+    const S = 512, ms = 30, N = Math.round(LOOP * 1000 / ms), id = look, col = colors(id), R = new Renderer(S, looks, common); R.setIcon(info); const F = [];
+    for (let k = 0; k < N; k++) { R.draw(id, k / N, { samples: 10, most: 44, frames: N, colors: col }); F.push(R.pixels()); if (k % 4 === 0) { say(`Rendering frame ${k + 1} of ${N}`); await new Promise(r => setTimeout(r)); } }
+    say('Packing the GIF…'); await new Promise(r => setTimeout(r, 30));
+    const out = packGif(gifenc, F, S, ms), blob = new Blob([out.bytes], { type: 'image/gif' }), name = `server-icon-${id}.gif`; R.gl.getExtension('WEBGL_lose_context')?.loseContext();
+    const dl = await store;
+    if (dl) await dl.save({ filename: name, data: blob }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9e3); }
+    say(`${name} is ready: ${out.size} × ${out.size}, ${(blob.size / 1e6).toFixed(1)} MB.`);
+  } catch (e) { console.error(e); say("The GIF didn't save. Try again, or use a different browser."); }
+  busy = false; $('save').disabled = false;
 };
 
-function renderFrame(fx, t, target) {
-  const g = target.getContext("2d", { willReadFrequently: true });
-  g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.filter = "none";
-  g.fillStyle = bgColor(); g.fillRect(0, 0, SIZE, SIZE);
-  FX[fx](g, t);
-}
-
-// ---------- live previews
-const work = new OffscreenCanvas(SIZE, SIZE);
-const effectsEl = document.getElementById("effects");
-const thumbs = EFFECTS.map(name => {
-  const b = document.createElement("button");
-  b.className = "fx"; b.setAttribute("aria-pressed", name === current);
-  const c = document.createElement("canvas"); c.width = c.height = 168;
-  b.append(c, name);
-  b.onclick = () => { current = name; thumbs.forEach(x => x.b.setAttribute("aria-pressed", x.name === name)); };
-  effectsEl.append(b);
-  return { name, b, c };
-});
-const big = document.getElementById("big"), railIcon = document.getElementById("railIcon");
-
-function blit(dst) { const g = dst.getContext("2d"); g.clearRect(0, 0, dst.width, dst.height); g.drawImage(work, 0, 0, dst.width, dst.height); }
-
+// Live preview. Quality follows the graphics card: it adds samples while frames stay quick.
+let samples = 2, last = 0, slow = 0;
 function tick(now) {
-  const speed = +document.getElementById("speed").value;
-  const t = reduce ? 0 : ((now * speed) % (FRAMES * MS)) / (FRAMES * MS);
-  for (const th of thumbs) { renderFrame(th.name, t, work); blit(th.c); }
-  renderFrame(current, t, work); blit(big); blit(railIcon);
+  if (!busy && info && document.visibilityState === 'visible') {
+    const dt = now - last; last = now; if (dt > 45) { if (++slow > 6 && samples > 1) { samples--; slow = 0; } } else if (dt < 20 && samples < 5) { if (--slow < -90) { samples++; slow = 0; } }
+    if (scrollY < innerHeight && (!still || dirty)) { dirty = false; const t = still ? 0 : ((now - start) / 1000 / LOOP) % 1; big.draw(look, t, { samples: still ? 14 : samples, frames: 100, colors: colors(look) }); $('big').getContext('2d').drawImage(big.canvas, 0, 0, 640, 640); }
+    if (!still) { thumb(look, ((now - start) / 1000 / LOOP) % 1 || 1e-6); if (hover && hover !== look) thumb(hover, ((now - hoverAt) / 1000 / LOOP) % 1 || 1e-6); }
+  }
   requestAnimationFrame(tick);
 }
-
-function setIcon(src) { icon = toSquare(src); bgAuto = cornerBg(icon); document.getElementById("export").disabled = false; }
-setIcon(sampleIcon());
-requestAnimationFrame(tick);
-
-// ---------- input
-const drop = document.getElementById("drop"), file = document.getElementById("file");
-async function load(f) {
-  if (!f || !f.type.startsWith("image/")) return;
-  const bmp = await createImageBitmap(f);
-  setIcon(bmp); document.getElementById("hint").hidden = true;
-}
-drop.onclick = () => file.click();
-drop.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); file.click(); } };
-file.onchange = () => load(file.files[0]);
-drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
-drop.ondragleave = () => drop.classList.remove("over");
-drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); load(e.dataTransfer.files[0]); };
-
-// ---------- export
-document.getElementById("export").onclick = async () => {
-  const status = document.getElementById("status"), btn = document.getElementById("export");
-  btn.disabled = true; status.textContent = "Encoding…";
-  await new Promise(r => setTimeout(r, 30));
-  const speed = +document.getElementById("speed").value, delay = Math.round(MS / speed);
-  const frames = [];
-  for (let i = 0; i < FRAMES; i++) { renderFrame(current, i / FRAMES, work); frames.push(work.getContext("2d").getImageData(0, 0, SIZE, SIZE).data); }
-  // One palette for the whole loop so colours hold still between frames.
-  const sheet = new Uint8ClampedArray(SIZE * SIZE * 4 * 6);
-  [0, 6, 12, 18, 24, 30].forEach((f, k) => sheet.set(frames[f], k * SIZE * SIZE * 4));
-  const palette = quantize(sheet, 256);
-  const gif = GIFEncoder();
-  frames.forEach(d => gif.writeFrame(applyPalette(d, palette), SIZE, SIZE, { palette, delay }));
-  gif.finish();
-  const blob = new Blob([gif.bytes()], { type: "image/gif" });
-  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `icon-pop-${current}.gif` });
-  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  status.textContent = `Saved icon-pop-${current}.gif · ${(blob.size / 1024).toFixed(0)} KB`;
-  btn.disabled = false;
-};
-
-document.getElementById("copy").onclick = async () => {
-  await navigator.clipboard.writeText(document.getElementById("promptText").textContent);
-  document.getElementById("copied").textContent = "Copied.";
-};
+try { big = new Renderer(640, looks, common); small = new Renderer(160, looks, common); await load('logos/' + mark, mark); requestAnimationFrame(tick); }
+catch (e) { console.error(e); $('prompt').textContent = prompt(look, back); document.querySelector('#big').replaceWith(Object.assign(new Image(), { src: 'gifs/globe-terra.gif', id: 'big', alt: 'TerraByte logo in a turning globe' })); $('note').textContent = 'This browser can\'t run the live maker (it needs WebGL2). The prompts still work.'; $('save').disabled = true; }
 </script>
 </body>
 </html>

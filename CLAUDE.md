@@ -6,7 +6,7 @@
 
 ## What this is
 
-Turns a still icon into a looping animated GIF, mainly for Discord server icons (they animate on hover or when the server is open, at Boost Level 1). Three ways in: `pop.py` (Pillow CLI), `web/index.html` (in-browser maker, nothing uploaded, served on GitHub Pages) and `AGENT.md` (what an AI follows when someone pastes the copy-paste prompt). Public repo: TerraByte-Dev/icon-pop. Done = repo public, Pages live, t8.dev resource handed to the site owner, posts approved by Tate.
+Turns a still logo into a looping 3D GIF, mainly for Discord server icons (they animate on hover or when the server is open, at Boost Level 1). Three ways in: `AGENT.md` (what an AI follows when someone pastes the copy-paste prompt), `web/index.html` (in-browser maker, nothing uploaded, served on GitHub Pages) and `pop.mjs` (the command the AI runs). Public repo: TerraByte-Dev/icon-pop. Done = repo public, Pages live, t8.dev resource handed to the site owner, posts approved by Tate.
 
 ## Where it sits
 
@@ -20,10 +20,10 @@ Turns a still icon into a looping animated GIF, mainly for Discord server icons 
 ## How to run it
 
 ```
-pip install pillow
-python pop.py icon.png --effect all     # one GIF per effect
-python tests/test_pop.py                # checks frame 0 == clean icon, GIFs loop
-python -m http.server 8931               # then open http://127.0.0.1:8931/web/
+node pop.mjs logo.png --try                      # one picture of every look
+node pop.mjs logo.png --look globe -o icon.gif   # needs Chrome, Edge or Chromium
+npm test
+npx http-server -p 8931                          # then open http://127.0.0.1:8931/web/
 ```
 
 ## Layout
@@ -31,10 +31,10 @@ python -m http.server 8931               # then open http://127.0.0.1:8931/web/
 | Path | Holds |
 |------|-------|
 | `docs/` | design notes and decisions; `docs/assets/` holds README art and its manifest |
-| `pop.py` | the engine: six effects, frame 0 always the untouched icon, shared palette per GIF |
-| `web/` | browser maker; `web/vendor/gifenc.esm.js` is gifenc 1.0.3 (MIT), vendored |
+| `pop.mjs` | the command line: serves `web/render.html` to a headless browser, packs the GIF in Node; no packages |
+| `web/` | `engine.js` (logo to 3D shape, renderer, GIF packing), `looks.js` (six looks, colour palettes), the maker page, `gifs/` (examples), `logos/`, `vendor/` (gifenc MIT, Rubik OFL) |
 | `AGENT.md` | instructions the copy-paste prompt points an AI at; keep the raw URL stable |
-| `tests/` | `test_pop.py` |
+| `tests/` | `pop.test.mjs`; the last test renders a real GIF |
 | `BLIP.md` | *(optional)* per-project state — status, horizon, task queue, session log. Written by the RADAR tool if you use it; delete this row if you don't. |
 
 Add a row per top-level folder as they appear. A layout table nobody can trust is worse than none.
@@ -47,6 +47,8 @@ Append-only. One line each: what was decided, and the fact that would have to ch
 - 2026-12-18 — GIF only, no animated WebP: Discord server icons animate from GIF. Undo if Discord accepts animated WebP there.
 - 2026-12-18 — Frame 0 of every effect equals the clean icon (tested): Discord shows frame 1 when the icon is idle.
 - 2026-12-18 — Accent amber `#FFB020` (bright `#FFE3A0`, ink `#7A5300`): new hue, unused by other house READMEs.
+- 2026-12-23 — v2 replaces the six flat Pillow effects with a WebGL 3D engine: Tate called the old look slop. Every look must read at 40 px in a rounded square, rest on a finished frame 0, and make one clear move.
+- 2026-12-23 — The prompt runs `pop.mjs` in the browser already on the machine, so there is one engine and not a second Python copy of it.
 
 ## Conventions
 
