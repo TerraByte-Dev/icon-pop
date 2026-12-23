@@ -41,6 +41,18 @@ test('AGENT.md names every look and palette that exists', () => {
   for (const n of [...Object.keys(looks), ...Object.keys(palettes)]) assert.ok(a.includes(`\`${n}\``), n);
 });
 
+test('awkward files still work: a wide logo on flat white, and one saved at 90% alpha', { timeout: 600000 }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pop-test-')), svg = (n, b) => { const f = path.join(dir, n); fs.writeFileSync(f, `<svg xmlns="http://www.w3.org/2000/svg" ${b}</svg>`); return f; };
+  const wide = svg('wide.svg', 'width="900" height="600" viewBox="0 0 900 600"><rect width="900" height="600" fill="#fff"/><circle cx="450" cy="300" r="150" fill="#e6172f"/>');
+  const faint = svg('faint.svg', 'width="600" height="600" viewBox="0 0 600 600"><circle cx="300" cy="300" r="200" fill="#02e2a0" opacity=".9"/>');
+  const ink = async (icon, x, y) => { let px; await pop({ icon, look: 'depth', size: 128, out: path.join(dir, 'o.gif'), peek: f => { px = [...f[0].subarray((y * 128 + x) * 4, (y * 128 + x) * 4 + 3)]; } }); return px; };
+  const red = await ink(wide, 64, 64); assert.ok(red[0] > 150 && red[1] < 100, `red dot in the middle, got ${red}`);
+  const green = await ink(faint, 64, 64); assert.ok(green[1] > 150 && green[0] < 110, `green dot in the middle, got ${green}`);
+  const square = svg('square.svg', 'width="600" height="600" viewBox="0 0 600 600"><rect width="600" height="600" fill="#fff"/><circle cx="300" cy="300" r="150" fill="#e6172f"/>');
+  const a = await ink(wide, 64, 6), b = await ink(square, 64, 6); assert.ok(a.every((v, k) => Math.abs(v - b[k]) < 25), `the padding round a wide picture adds nothing: ${a} and ${b}`);
+  fs.rmSync(dir, { recursive: true });
+});
+
 test('a logo comes out as a looping GIF that Discord will take', { timeout: 600000 }, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pop-test-')), out = path.join(dir, 'i.gif');
   const r = await pop({ icon: logo, look: 'depth', size: 128, out }), g = fs.readFileSync(out);

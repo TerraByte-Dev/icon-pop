@@ -48,7 +48,7 @@ Colours: `terrabyte`, `sunset`, `ocean`, `candy`, `toxic`, `ember`, `royal`, `go
 node icon-pop/pop.mjs LOGO.png --look globe --palette terrabyte -o server-icon.gif
 ```
 
-With a graphics card this takes seconds. Without one it takes a few minutes, so give the command a long timeout or run
+With a graphics card this takes seconds. Without one it can take a minute or two, so give the command a long timeout or run
 it in the background. Don't shrink `--size` to save time.
 
 ## 5. Look at it

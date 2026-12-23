@@ -86,7 +86,7 @@ export function analyse(img, { fill = .8 } = {}) {
       const out = new Uint8Array(S * S), st = [];
       for (let i = 0; i < S; i++) st.push(i, (S - 1) * S + i, i * S, i * S + S - 1);
       while (st.length) { const p = st.pop(); if (out[p] || (a[p] > .5 && dist(p) > 60)) continue; out[p] = 1; const x = p % S; if (x) st.push(p - 1); if (x < S - 1) st.push(p + 1); if (p >= S) st.push(p - S); if (p < S * S - S) st.push(p + S); }
-      for (let p = 0; p < S * S; p++) a[p] = out[p] ? Math.min(1, dist(p) / 90) * (dist(p) > 20) : 1;
+      for (let p = 0; p < S * S; p++) a[p] *= out[p] ? Math.min(1, dist(p) / 90) * (dist(p) > 20) : 1; // times the old alpha, so the padding round a wide picture stays empty
     } else kind = 'art';
   }
   // Fit the object to the tile.
@@ -105,9 +105,13 @@ export function analyse(img, { fill = .8 } = {}) {
   d = g.getImageData(0, 0, S, S).data;
   for (let p = 0; p < S * S; p++) a[p] = d[p * 4 + 3] / 255;
 
+  // A logo saved at 90% alpha is still a solid logo: "solid" means close to the most opaque it gets.
+  const lv = new Uint32Array(256); let seen = 0, n = 0, top8 = 255; for (let p = 0; p < S * S; p++) if (a[p] > .5) { lv[a[p] * 255 | 0]++; seen++; }
+  for (; top8 > 128 && (n += lv[top8]) < seen * .3; top8--); const full = Math.min(.97, top8 / 255 - .02);
+
   // Main colour, and where the art departs from it (eyes, spots, letters).
   const bins = new Map();
-  for (let p = 0; p < S * S; p += 3) if (a[p] > .95) { const q = (d[p * 4] >> 4) << 8 | (d[p * 4 + 1] >> 4) << 4 | d[p * 4 + 2] >> 4; const b = bins.get(q) || [0, 0, 0, 0]; b[0]++; b[1] += d[p * 4]; b[2] += d[p * 4 + 1]; b[3] += d[p * 4 + 2]; bins.set(q, b); }
+  for (let p = 0; p < S * S; p += 3) if (a[p] > full - .02) { const q = (d[p * 4] >> 4) << 8 | (d[p * 4 + 1] >> 4) << 4 | d[p * 4 + 2] >> 4; const b = bins.get(q) || [0, 0, 0, 0]; b[0]++; b[1] += d[p * 4]; b[2] += d[p * 4 + 1]; b[3] += d[p * 4 + 2]; bins.set(q, b); }
   const top = [...bins.values()].sort((x, y) => y[0] - x[0]).map(b => [b[1] / b[0], b[2] / b[0], b[3] / b[0], b[0]]);
   const main = top[0] || [255, 255, 255];
   let accent = main, best = 0; for (const c of top) { const s = hsl(c[0] / 255, c[1] / 255, c[2] / 255); const v = s[1] * (1 - Math.abs(2 * s[2] - 1)) * Math.sqrt(c[3]); if (v > best) { best = v; accent = c; } }
@@ -120,7 +124,7 @@ export function analyse(img, { fill = .8 } = {}) {
 
   // Bleed colour outwards so the sides of the object carry the rim colour.
   const col = new Float32Array(S * S * 3), wt = new Float32Array(S * S);
-  for (let p = 0; p < S * S; p++) if (a[p] > .97) { wt[p] = 1; for (let c = 0; c < 3; c++) col[p * 3 + c] = d[p * 4 + c]; }
+  for (let p = 0; p < S * S; p++) if (a[p] > full) { wt[p] = 1; for (let c = 0; c < 3; c++) col[p * 3 + c] = d[p * 4 + c]; }
   flood(col, 3, S, p => wt[p]);
   const shape = new Float32Array(S * S * 4), art = new Uint8Array(S * S * 4);
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const p = y * S + x, q = ((S - 1 - y) * S + x) * 4; // flip: +y is up

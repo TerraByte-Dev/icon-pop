@@ -110,6 +110,7 @@ export async function pop(o, say = () => {}) {
   const got = await draw(o, say);
   fs.mkdirSync(path.dirname(path.resolve(o.out)), { recursive: true });
   if (o.sheet) { fs.writeFileSync(o.out, got); return { out: path.resolve(o.out) }; }
+  o.peek?.(got); // lets the tests look at the raw frames
   say('Packing the GIF');
   const { bytes, size } = packGif(gifenc, got, o.size, 30), check = o.out.replace(/\.gif$/i, '') + '-check.png';
   fs.writeFileSync(o.out, bytes); fs.writeFileSync(check, strip(got, o.size));
