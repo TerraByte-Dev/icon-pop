@@ -60,6 +60,8 @@ node pop.mjs logo.png --look depth --palette sunset -o icon.gif
 2. Open Server Settings and upload the GIF as the server icon. Leave it square; Discord rounds the corners.
 3. Hover it. The rest of the time it rests on frame one, which is always the finished picture.
 
+The globe at the top of this page is the icon of [my Discord](https://discord.gg/MXBYHMpWk8). Come show me yours.
+
 ## How it works
 
 The logo becomes a distance field, the distance field becomes a solid object, and one shader per look lights it and
