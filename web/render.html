@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>icon-pop renderer (pop.mjs opens this)</title>
+<script type="module">
+import { Renderer, analyse } from './engine.js';
+import { looks, common, paint } from './looks.js';
+const post = (p, b) => fetch(p, { method: 'POST', body: b });
+try {
+  const job = await (await fetch('/_job')).json(), im = new Image(); im.src = '/_icon';
+  try { await im.decode(); } catch { throw new Error("That file didn't open as a picture. PNG, JPG, WebP and SVG work."); }
+  const info = analyse(im);
+  if (job.sheet) {
+    const T = 300, ids = Object.keys(looks), R = new Renderer(T, looks, common), c = new OffscreenCanvas(3 * (T + 20) + 20, Math.ceil(ids.length / 3) * (T + 56) + 20), g = c.getContext('2d'); R.setIcon(info);
+    g.fillStyle = '#121214'; g.fillRect(0, 0, c.width, c.height); g.font = '600 24px system-ui, sans-serif';
+    ids.forEach((id, i) => { const x = 20 + i % 3 * (T + 20), y = 20 + (i / 3 | 0) * (T + 56); R.draw(id, 0, { samples: 8, colors: paint(id, job.palette, info) }); g.save(); g.beginPath(); g.roundRect(x, y, T, T, T * .3); g.clip(); g.drawImage(R.canvas, x, y); g.restore(); g.fillStyle = '#fff'; g.fillText(id, x + 6, y + T + 32); });
+    await post('/_sheet', await c.convertToBlob());
+  } else {
+    const R = new Renderer(job.size, looks, common); R.setIcon(info);
+    const x = R.gl.getExtension('WEBGL_debug_renderer_info'), name = x ? R.gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : '', soft = /swiftshader|llvmpipe|software|basic render/i.test(name);
+    await post('/_hello', name || 'unknown');
+    for (let f; (f = await (await fetch('/_next')).json()).length;) for (const k of f) {
+      R.draw(job.look, k / job.frames, { samples: soft ? 8 : 16, most: 44, frames: job.frames, colors: paint(job.look, job.palette, info) });
+      await post('/_frame?k=' + k, R.pixels());
+    }
+  }
+} catch (e) { await post('/_fail', e.message); }
+</script>

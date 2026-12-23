@@ -59,5 +59,6 @@ config.local.*
 # --- icon-pop specifics ---
 # web/vendor/ holds gifenc (MIT), vendored on purpose: the browser maker imports it by path.
 !web/vendor/
-# GIFs that pop.py writes next to an icon in the repo root (regenerate: python pop.py <icon>)
+# GIFs and check pictures that pop.mjs writes into the repo root (regenerate: node pop.mjs LOGO)
 /*.gif
+/*.png

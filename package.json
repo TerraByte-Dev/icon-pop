@@ -1,0 +1,12 @@
+{
+  "name": "icon-pop",
+  "version": "2.0.0",
+  "description": "Turn any logo into an animated 3D Discord server icon.",
+  "type": "module",
+  "bin": { "icon-pop": "pop.mjs" },
+  "files": ["pop.mjs", "web", "AGENT.md", "LICENSE"],
+  "scripts": { "test": "node --test" },
+  "engines": { "node": ">=18" },
+  "license": "MIT",
+  "repository": "github:TerraByte-Dev/icon-pop"
+}
